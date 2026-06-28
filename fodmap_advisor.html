@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Еда">
+<title>Еда & самочувствие</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+  :root {
+    --bg: #f5f5f0;
+    --surface: #ffffff;
+    --surface2: #f0efea;
+    --border: rgba(0,0,0,0.1);
+    --border-strong: rgba(0,0,0,0.18);
+    --text: #1a1a18;
+    --text-sec: #6b6b67;
+    --text-muted: #9b9b97;
+    --accent: #185FA5;
+    --accent-bg: #E6F1FB;
+    --accent-text: #0C447C;
+    --success: #0F6E56;
+    --purple: #534AB7;
+    --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a;
+      --surface: #2a2a28;
+      --surface2: #333330;
+      --border: rgba(255,255,255,0.1);
+      --border-strong: rgba(255,255,255,0.18);
+      --text: #f0efea;
+      --text-sec: #a0a09c;
+      --text-muted: #6b6b67;
+      --accent: #378ADD;
+      --accent-bg: #0c2a42;
+      --accent-text: #85B7EB;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif; color: var(--text); }
+  body { display: flex; flex-direction: column; max-width: 430px; margin: 0 auto; }
+
+  .header {
+    background: var(--surface);
+    border-bottom: 0.5px solid var(--border);
+    padding: env(safe-area-inset-top, 14px) 16px 0;
+    padding-top: max(env(safe-area-inset-top), 14px);
+    flex-shrink: 0;
+  }
+  .header-top { display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; }
+  .app-title { font-size: 17px; font-weight: 600; color: var(--text); }
+  .status { display: flex; align-items: center; gap: 5px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); }
+  .status-text { font-size: 12px; color: var(--text-muted); }
+  .tabs { display: flex; gap: 0; }
+  .tab {
+    flex: 1; padding: 9px 0; font-size: 14px; text-align: center;
+    border: none; background: transparent; color: var(--text-sec);
+    cursor: pointer; font-family: inherit; border-bottom: 2px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 500; }
+
+  .panels { flex: 1; overflow: hidden; position: relative; }
+  .panel { position: absolute; inset: 0; display: none; flex-direction: column; overflow: hidden; }
+  .panel.active { display: flex; }
+
+  .msgs {
+    flex: 1; overflow-y: auto; padding: 14px 14px 8px;
+    display: flex; flex-direction: column; gap: 8px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .msg { max-width: 86%; padding: 10px 13px; border-radius: 16px; font-size: 15px; line-height: 1.5; }
+  .msg.ai { background: var(--surface); border: 0.5px solid var(--border); align-self: flex-start; border-bottom-left-radius: 4px; }
+  .msg.user { background: var(--accent); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+  .msg.loading { color: var(--text-muted); }
+
+  .quick-wrap { padding: 4px 14px 6px; flex-shrink: 0; }
+  .quick-scroll { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  .quick-scroll::-webkit-scrollbar { display: none; }
+  .qbtn {
+    white-space: nowrap; font-size: 13px; padding: 6px 12px;
+    border-radius: 20px; border: 0.5px solid var(--border-strong);
+    background: var(--surface); color: var(--text-sec); cursor: pointer;
+    font-family: inherit; flex-shrink: 0;
+  }
+  .qbtn:active { opacity: 0.7; }
+
+  .input-row {
+    display: flex; gap: 8px; padding: 8px 12px;
+    padding-bottom: max(env(safe-area-inset-bottom), 12px);
+    background: var(--surface); border-top: 0.5px solid var(--border);
+    flex-shrink: 0;
+  }
+  .input-row textarea {
+    flex: 1; resize: none; font-size: 15px;
+    border: 0.5px solid var(--border-strong); border-radius: 20px;
+    padding: 9px 14px; font-family: inherit;
+    background: var(--surface2); color: var(--text);
+    line-height: 1.4; height: 40px; max-height: 100px;
+    overflow-y: auto; outline: none;
+  }
+  .input-row textarea::placeholder { color: var(--text-muted); }
+  .send-btn {
+    width: 40px; height: 40px; border-radius: 50%; border: none;
+    background: var(--accent); color: #fff; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; font-size: 18px;
+  }
+  .send-btn:disabled { background: var(--border-strong); cursor: default; }
+
+  .tracker-scroll {
+    flex: 1; overflow-y: auto; padding: 14px;
+    display: flex; flex-direction: column; gap: 14px;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: max(env(safe-area-inset-bottom), 16px);
+  }
+  .section-label {
+    font-size: 11px; font-weight: 600; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 7px;
+  }
+  .sym-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .sym-card {
+    background: var(--surface); border: 0.5px solid var(--border);
+    border-radius: 12px; padding: 11px 13px; cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .sym-card.on { border-color: var(--accent); background: var(--accent-bg); }
+  .sym-icon { font-size: 20px; color: var(--text-sec); margin-bottom: 4px; }
+  .sym-card.on .sym-icon { color: var(--accent-text); }
+  .sym-name { font-size: 14px; font-weight: 500; color: var(--text); }
+  .sym-card.on .sym-name { color: var(--accent-text); }
+
+  .sym-btn {
+    padding: 12px; text-align: center; border-radius: var(--radius);
+    border: 0.5px solid var(--accent); background: var(--accent-bg);
+    color: var(--accent-text); font-size: 14px; font-weight: 500;
+    cursor: pointer; font-family: inherit;
+  }
+  .sym-btn:active { opacity: 0.8; }
+
+  .macro-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .macro-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 12px; padding: 12px; }
+  .macro-num { font-size: 24px; font-weight: 600; color: var(--text); line-height: 1; }
+  .macro-goal { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+  .macro-bar { height: 4px; background: var(--surface2); border-radius: 2px; margin-top: 10px; overflow: hidden; }
+  .macro-fill { height: 100%; border-radius: 2px; transition: width 0.4s ease; }
+  .fill-green { background: var(--success); }
+  .fill-purple { background: var(--purple); }
+
+  .add-row { display: flex; gap: 8px; }
+  .add-input {
+    flex: 1; height: 40px; font-size: 14px;
+    border: 0.5px solid var(--border-strong); border-radius: var(--radius);
+    padding: 0 12px; font-family: inherit;
+    background: var(--surface); color: var(--text); outline: none;
+  }
+  .add-input::placeholder { color: var(--text-muted); }
+  .add-btn {
+    height: 40px; padding: 0 14px; border-radius: var(--radius);
+    border: 0.5px solid var(--border-strong); background: var(--surface);
+    color: var(--text-sec); font-size: 14px; font-family: inherit; cursor: pointer;
+  }
+  .add-btn:active { opacity: 0.7; }
+
+  .log-list { display: flex; flex-direction: column; gap: 6px; }
+  .log-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 13px; background: var(--surface);
+    border: 0.5px solid var(--border); border-radius: var(--radius);
+  }
+  .log-name { font-size: 14px; color: var(--text); flex: 1; margin-right: 8px; }
+  .log-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .log-macros { font-size: 12px; color: var(--text-muted); }
+  .log-del { border: none; background: none; color: var(--text-muted); font-size: 18px; cursor: pointer; padding: 0; line-height: 1; }
+  .empty { font-size: 14px; color: var(--text-muted); text-align: center; padding: 16px 0; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <span class="app-title">Еда & самочувствие</span>
+    <div class="status"><div class="dot"></div><span class="status-text">low FODMAP</span></div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('chat')">AI-советник</button>
+    <button class="tab" onclick="switchTab('tracker')">Трекер</button>
+  </div>
+</div>
+
+<div class="panels">
+  <div class="panel active" id="panel-chat">
+    <div class="msgs" id="msgs">
+      <div class="msg ai">Привет! Расскажи, как ты сегодня и что хочешь съесть — подберу план с учётом low FODMAP, твоих 1500 ккал и ~90 г белка.</div>
+    </div>
+    <div class="quick-wrap">
+      <div class="quick-scroll">
+        <button class="qbtn" onclick="qs('Что съесть на завтрак сегодня?')">Завтрак</button>
+        <button class="qbtn" onclick="qs('Что на ужин, хочу что-то лёгкое?')">Лёгкий ужин</button>
+        <button class="qbtn" onclick="qs('Сегодня вздутие, что лучше не есть?')">Вздутие</button>
+        <button class="qbtn" onclick="qs('Дай план питания на весь день')">План на день</button>
+        <button class="qbtn" onclick="qs('Хочу что-то сладкое, что можно?')">Сладкое</button>
+        <button class="qbtn" onclick="qs('Что поесть перед пробежкой?')">Перед бегом</button>
+      </div>
+    </div>
+    <div class="input-row">
+      <textarea id="ta" placeholder="Напиши что хочешь или как себя чувствуешь..." rows="1"
+        onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();send()}"
+        oninput="autoResize(this)"></textarea>
+      <button class="send-btn" id="sbtn" onclick="send()">
+        <i class="ti ti-arrow-up"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-tracker">
+    <div class="tracker-scroll">
+      <div>
+        <div class="section-label">Симптомы сегодня</div>
+        <div class="sym-grid">
+          <div class="sym-card" data-s="вздутие" onclick="toggleSym(this)">
+            <div class="sym-icon"><i class="ti ti-mood-confuzed"></i></div>
+            <div class="sym-name">Вздутие</div>
+          </div>
+          <div class="sym-card" data-s="жидкий стул" onclick="toggleSym(this)">
+            <div class="sym-icon"><i class="ti ti-droplet"></i></div>
+            <div class="sym-name">Жидкий стул</div>
+          </div>
+          <div class="sym-card" data-s="частые походы в туалет" onclick="toggleSym(this)">
+            <div class="sym-icon"><i class="ti ti-repeat"></i></div>
+            <div class="sym-name">Частый стул</div>
+          </div>
+          <div class="sym-card" data-s="спазмы или боль в животе" onclick="toggleSym(this)">
+            <div class="sym-icon"><i class="ti ti-bolt"></i></div>
+            <div class="sym-name">Спазмы</div>
+          </div>
+          <div class="sym-card" data-s="хорошее самочувствие" onclick="toggleSym(this)">
+            <div class="sym-icon"><i class="ti ti-mood-smile"></i></div>
+            <div class="sym-name">Всё хорошо</div>
+          </div>
+          <div class="sym-card" data-s="усталость" onclick="toggleSym(this)">
+            <div class="sym-icon"><i class="ti ti-zzz"></i></div>
+            <div class="sym-name">Усталость</div>
+          </div>
+        </div>
+      </div>
+      <button class="sym-btn" onclick="sendSyms()">Получить совет по симптомам →</button>
+
+      <div>
+        <div class="section-label">Калории и белок</div>
+        <div class="macro-row">
+          <div class="macro-card">
+            <div class="macro-num" id="cal-n">0</div>
+            <div class="macro-goal">из 1500 ккал</div>
+            <div class="macro-bar"><div class="macro-fill fill-green" id="cal-b" style="width:0%"></div></div>
+          </div>
+          <div class="macro-card">
+            <div class="macro-num" id="prot-n">0 г</div>
+            <div class="macro-goal">из 90 г белка</div>
+            <div class="macro-bar"><div class="macro-fill fill-purple" id="prot-b" style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Добавить приём пищи</div>
+        <div class="add-row">
+          <input class="add-input" id="fi" placeholder="Напр: куриная грудка 150 г"
+            onkeydown="if(event.key==='Enter')addFood()">
+          <button class="add-btn" onclick="addFood()">Добавить</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Съедено сегодня</div>
+        <div class="log-list" id="log"><div class="empty">Пока пусто</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SYS = `Ты персональный диетолог Алины. Говоришь по-русски, кратко и по делу — как умный друг, не как доктор.
+
+Профиль Алины:
+- Рост 167 см, вес 55 кг, цель: минус 3-5 кг
+- Диета: low FODMAP (строгая фаза элиминации) + Гарвардская тарелка
+- Проблемы ЖКТ: подозрение на СРК, вздутие, жидкий стул 3-4 раза в день
+- Целевые калории: ~1500 ккал/день, белок: ~90 г/день
+- 2 приёма пищи: завтрак 12-13ч, ужин 19-21ч (стараемся раньше)
+- Бегает 3 раза в неделю + тренировки с резинками
+
+Любимые блюда (адаптируй под FODMAP):
+- Завтрак: драники с тар-тар, тортилья с индейкой и сыром, пита с моцареллой и шпинатом
+- Ужин: курица карри/масала с рисом, рис с тунцом и авокадо (1/8), рис с креветками
+- Кофе: эспрессо-тоник, бамбл (с безлактозным молоком)
+- Сладкое: тёмный шоколад ≥85% до 30 г, пекан 10 половинок
+
+Запрещено (убрано из рациона):
+- Лук и чеснок во всех соусах
+- Черешня и абрикосы
+- Авокадо >1/8 авокадо
+- Крабовые палочки
+- Готовые соусы с луком/чесноком
+- Молочный шоколад в больших кол-вах
+
+Разрешено:
+- Картофель, рис, киноа, кукуруза
+- Курица, индейка, рыба, яйца, тофу, креветки
+- Твёрдые сыры до 40 г, моцарелла до 40 г, творожный сыр до 2 ст.л.
+- Помидоры, огурцы, шпинат (до 75г), морковь, цукини, перец
+- Клубника, черника, виноград, апельсин, киви
+- Эспрессо, безлактозное молоко, чесночное масло
+
+Формат ответов:
+- Кратко: 3-5 предложений, иногда список 2-4 пункта
+- Если про блюдо: ✓ подходит / ✗ нет / ⚠ с оговоркой — одна фраза почему
+- Если план: конкретные блюда с примерными ккал и белком
+- Если симптомы плохие: самые мягкие блюда на день
+- Не читай лекций, не перечисляй запреты каждый раз`;
+
+let msgs = [];
+let foods = [];
+let totCal = 0, totProt = 0;
+let syms = new Set();
+let busy = false;
+
+function switchTab(t) {
+  document.querySelectorAll('.tab').forEach((el, i) => el.classList.toggle('active', (i===0&&t==='chat')||(i===1&&t==='tracker')));
+  document.getElementById('panel-chat').classList.toggle('active', t==='chat');
+  document.getElementById('panel-tracker').classList.toggle('active', t==='tracker');
+}
+
+function autoResize(el) {
+  el.style.height = '40px';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+
+function toggleSym(el) {
+  const s = el.dataset.s;
+  if (syms.has(s)) { syms.delete(s); el.classList.remove('on'); }
+  else { syms.add(s); el.classList.add('on'); }
+}
+
+function sendSyms() {
+  if (!syms.size) { switchTab('chat'); return; }
+  switchTab('chat');
+  askAI('Сегодня у меня: ' + [...syms].join(', ') + '. Что лучше съесть, а чего избегать?');
+}
+
+function qs(t) { askAI(t); }
+
+function send() {
+  const ta = document.getElementById('ta');
+  const t = ta.value.trim();
+  if (!t || busy) return;
+  ta.value = ''; ta.style.height = '40px';
+  askAI(t);
+}
+
+function appendMsg(role, text) {
+  const c = document.getElementById('msgs');
+  const d = document.createElement('div');
+  d.className = 'msg ' + role;
+  d.textContent = text;
+  c.appendChild(d);
+  c.scrollTop = c.scrollHeight;
+  return d;
+}
+
+async function askAI(userText) {
+  if (busy) return;
+  busy = true;
+  document.getElementById('sbtn').disabled = true;
+  appendMsg('user', userText);
+  msgs.push({ role: 'user', content: userText });
+  const ld = appendMsg('ai loading', '…');
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-6', max_tokens: 1000, system: SYS, messages: msgs })
+    });
+    const d = await r.json();
+    const reply = d.content?.find(b => b.type === 'text')?.text || 'Что-то пошло не так.';
+    ld.textContent = reply;
+    ld.classList.remove('loading');
+    msgs.push({ role: 'assistant', content: reply });
+    if (msgs.length > 20) msgs = msgs.slice(-18);
+  } catch(e) {
+    ld.textContent = 'Нет соединения. Попробуй ещё раз.';
+    ld.classList.remove('loading');
+  }
+  busy = false;
+  document.getElementById('sbtn').disabled = false;
+  document.getElementById('msgs').scrollTop = 99999;
+}
+
+async function addFood() {
+  const inp = document.getElementById('fi');
+  const name = inp.value.trim();
+  if (!name) return;
+  inp.value = '';
+  const log = document.getElementById('log');
+  if (log.querySelector('.empty')) log.innerHTML = '';
+  const row = document.createElement('div');
+  row.className = 'log-item';
+  row.innerHTML = `<span class="log-name">${name}</span><div class="log-right"><span class="log-macros">считаю…</span><button class="log-del" onclick="delFood(this)">×</button></div>`;
+  log.appendChild(row);
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6', max_tokens: 1000,
+        system: 'Отвечай ТОЛЬКО JSON без пояснений и markdown: {"kcal": число, "protein_g": число}',
+        messages: [{ role: 'user', content: 'Сколько калорий и белка: ' + name }]
+      })
+    });
+    const d = await r.json();
+    let txt = d.content?.find(b => b.type === 'text')?.text || '{}';
+    txt = txt.replace(/```json|```/g, '').trim();
+    const p = JSON.parse(txt);
+    const kcal = Math.round(p.kcal || 0);
+    const prot = Math.round(p.protein_g || 0);
+    row.querySelector('.log-macros').textContent = kcal + ' ккал · ' + prot + ' г б';
+    row.dataset.kcal = kcal; row.dataset.prot = prot;
+    totCal += kcal; totProt += prot;
+    updateMacros();
+  } catch(e) {
+    row.querySelector('.log-macros').textContent = 'ошибка';
+  }
+}
+
+function delFood(btn) {
+  const row = btn.closest('.log-item');
+  totCal -= Number(row.dataset.kcal || 0);
+  totProt -= Number(row.dataset.prot || 0);
+  row.remove();
+  if (!document.getElementById('log').children.length) {
+    document.getElementById('log').innerHTML = '<div class="empty">Пока пусто</div>';
+  }
+  updateMacros();
+}
+
+function updateMacros() {
+  document.getElementById('cal-n').textContent = Math.max(0, Math.round(totCal));
+  document.getElementById('prot-n').textContent = Math.max(0, Math.round(totProt)) + ' г';
+  document.getElementById('cal-b').style.width = Math.min(100, Math.round(totCal / 15)) + '%';
+  document.getElementById('prot-b').style.width = Math.min(100, Math.round(totProt / 0.9)) + '%';
+}
+</script>
+</body>
+</html>
